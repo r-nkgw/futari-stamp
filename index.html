@@ -136,6 +136,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--kt);box-shadow:0 0 0 3px color-mix(in srgb,var(--kt) 25%,transparent)}
 textarea{min-height:96px;resize:vertical}
 .near{font-size:14px;color:var(--mute);margin:0;line-height:1.5}
+#geomsg:empty{display:none}
 .links{display:grid;gap:6px}
 .row{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px -20px 0;padding:12px 20px 18px;background:var(--bg);border-top:1px solid var(--line)}
 .row .btn{min-height:46px}
@@ -424,7 +425,7 @@ function openPlace(id,pos){
     <label>日付<input type="date" name="date" value="${esc(p?p.date:today())}"></label>
   </div>
   <label>エリア・最寄り駅${pos||p?`<input name="area" value="${esc(p?p.area:'')}" placeholder="例：王子" autocomplete="off">`:`<input name="area" list="stlist" required placeholder="例：王子、三軒茶屋" autocomplete="off"><datalist id="stlist">${opts}</datalist>`}</label>
-  ${pos||p?'':'<p class="near" id="geomsg">地図にない駅も入力できます。位置は自動で調べて、地図が広がります。</p>'}
+  ${pos||p?'':'<p class="near" id="geomsg" aria-live="polite"></p>'}
   <label>やったこと・メモ<textarea name="memo" placeholder="何を食べた？何をした？">${esc(p?p.memo:'')}</textarea></label>
   ${p&&links(p)?`<div class="links">${links(p)}</div>`:''}${!p||p.kind!=='shop'?'<p class="near">お店にすると、食べログとGoogleマップのリンクが自動でつきます。</p>':''}
   <div class="row">${p?'<button class="btn del" value="del" type="submit" formnovalidate>削除</button>':''}<button class="btn pri" value="ok" type="submit">${p?'保存する':'追加する'}</button></div>`;

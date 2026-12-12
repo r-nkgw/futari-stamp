@@ -60,12 +60,20 @@ h2{font-size:clamp(24px,3.6vw,34px)}
 .pop{position:absolute;z-index:3;width:300px;max-width:calc(100% - 24px);background:var(--bg);color:var(--ink);border-radius:16px;box-shadow:0 12px 32px #0003;border:1px solid var(--line);padding:14px 16px 16px;display:grid;gap:8px;animation:pop .18s ease-out}
 .pop[hidden]{display:none}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}}
-.pop .ph{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.pop .ph{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
 .pop h3{margin:0;font:400 21px/1.2 "Dela Gothic One",sans-serif;overflow-wrap:anywhere}
 .pop .x{width:44px;height:44px;margin:-8px -10px -8px 0;border:0;background:none;color:var(--mute);font-size:24px;border-radius:50%}
 .pop dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px}
 .pop dt{color:var(--mute);font-size:13px;padding-top:2px}.pop dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
 .pop .lk{padding:2px 0 0}
+.pop{max-height:calc(100% - 24px);overflow:auto}
+.pop h3 small{font:700 14px "Zen Maru Gothic",sans-serif;color:var(--mute)}
+.plist{list-style:none;margin:0;padding:0;display:grid}
+.plist li{display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--line)}
+.plist li:first-child{border-top:0;padding-top:2px}
+.plist b{font-size:16px}.plist small{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}.acts .lk{display:contents}
+.plist .btn{min-height:36px;padding:4px 14px;font-size:13px;border-width:1.5px}
 .pop .btn{justify-self:start;min-height:40px;padding:6px 16px;font-size:14px}
 @media(max-width:600px){.pop{left:10px!important;right:10px;top:auto!important;bottom:10px;width:auto;max-width:none}}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}}
@@ -244,13 +252,24 @@ const today=()=>{const t=new Date();return `${t.getFullYear()}-${String(t.getMon
 const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
 /* 調べて確認したお店のリンク（店名で照合） */
 const KNOWN={
- '飛鳥寿司':{addr:'東京都北区王子1-17-1',tabelog:'https://tabelog.com/tokyo/A1323/A132303/13036597/',gq:'回転寿司 飛鳥 東京都北区王子1-17-1'}
+ '飛鳥寿司':{addr:'東京都北区王子1-17-1',tabelog:'https://tabelog.com/tokyo/A1323/A132303/13036597/',gq:'回転寿司 飛鳥 東京都北区王子1-17-1'},
+ 'CROWN':{addr:'東京都北区王子1-2-1 倉長ビル3F',tabelog:'https://tabelog.com/tokyo/A1323/A132303/13234660/',gq:'MALT and THE BAR CROWN 王子'},
+ 'ととけむり':{addr:'東京都新宿区高田馬場1-6-16 B1',tabelog:'https://tabelog.com/tokyo/A1305/A130503/13276082/',gq:'ととけむり 高田馬場店'},
+ 'CRAFT×CRAFT':{addr:'東京都北区赤羽1-12-4',tabelog:'https://tabelog.com/tokyo/A1323/A132305/13212381/',gq:'ビストロ酒場 クラフト×クラフト 赤羽'},
+ '映画「このごにおよんで愛など」':{site:'https://k2pic.com/film/konogo/'},
+ '丸健水産':{addr:'東京都北区赤羽1丁目 一番街',tabelog:'https://tabelog.com/tokyo/A1323/A132305/13008755/',gq:'丸健水産 赤羽'},
+ 'UNDERGROUND':{addr:'東京都北区赤羽1-66-5',tabelog:'https://tabelog.com/tokyo/A1323/A132305/13260508/',gq:'UNDERGROUND 赤羽'},
+ '刻刻刻刻坐':{addr:'東京都北区赤羽1-29-7',gq:'刻刻刻刻坐 赤羽'},
+ '飲茶倶楽部':{addr:'東京都中央区日本橋室町 コレド室町テラス',gq:'真不同 飲茶倶楽部 コレド室町テラス店'}
 };
-const ALIAS={'回転寿司 飛鳥':'飛鳥寿司','回転寿司飛鳥':'飛鳥寿司','飛鳥':'飛鳥寿司'};
+const ALIAS={'回転寿司 飛鳥':'飛鳥寿司','回転寿司飛鳥':'飛鳥寿司','飛鳥':'飛鳥寿司','クラフトxクラフト':'CRAFT×CRAFT','クラフト×クラフト':'CRAFT×CRAFT','CRAFT x CRAFT':'CRAFT×CRAFT','MALT and THE BAR CROWN':'CROWN','真不同 飲茶倶楽部':'飲茶倶楽部','ととけむり 高田馬場店':'ととけむり'};
 const known=n=>KNOWN[ALIAS[(n||'').trim()]||(n||'').trim()];
 const gmapUrl=p=>safeUrl(p.gmap)||(known(p.name)?.gq&&'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(known(p.name).gq))||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([p.name,p.addr||p.area].filter(Boolean).join(' '));
 const tabeUrl=p=>safeUrl(p.tabelog)||known(p.name)?.tabelog||'https://www.google.com/search?q='+encodeURIComponent('食べログ '+p.name+' '+(p.area||''));
-const links=p=>p.kind==='shop'?`<span class="lk"><a href="${esc(tabeUrl(p))}" target="_blank" rel="noopener">${safeUrl(p.tabelog)||known(p.name)?.tabelog?'食べログ':'食べログで検索'}</a><a href="${esc(gmapUrl(p))}" target="_blank" rel="noopener">Googleマップ</a></span>`:'';
+const links=p=>{const site=known(p.name)?.site,a=[];
+  if(p.kind==='shop')a.push(`<a href="${esc(tabeUrl(p))}" target="_blank" rel="noopener">${safeUrl(p.tabelog)||known(p.name)?.tabelog?'食べログ':'食べログで検索'}</a>`,`<a href="${esc(gmapUrl(p))}" target="_blank" rel="noopener">Googleマップ</a>`);
+  if(site)a.push(`<a href="${esc(site)}" target="_blank" rel="noopener">公式サイト</a>`);
+  return a.length?`<span class="lk">${a.join('')}</span>`:''};
 const dist=(a,b,c,d)=>Math.hypot((a-c)*111,(b-d)*111*Math.cos(a*Math.PI/180));
 
 function stamp(name,date,anim){
@@ -260,7 +279,7 @@ function stamp(name,date,anim){
 }
 
 /* ---------- map ---------- */
-let P,hi=null,pick=false;
+let P,hi=null,pick=false,CL=[];
 function bounds(){
   let a=35.672,b=35.792,c=139.685,d=139.797;
   for(const p of S.places){a=Math.min(a,p.lat-.008);b=Math.max(b,p.lat+.008);c=Math.min(c,p.lon-.01);d=Math.max(d,p.lon+.01)}
@@ -288,12 +307,25 @@ function drawMap(){
     const x=P.x(lo),y=P.y(la);
     lab.push(`<circle cx="${x}" cy="${y}" r="${5*s}" fill="var(--bg)" stroke="var(--ink)" stroke-width="${2*s}"/><text x="${x+(west?-10:10)*s}" y="${y+5*s}" font-size="${14*s}" text-anchor="${west?'end':'start'}" fill="var(--mute)" paint-order="stroke" stroke="var(--card)" stroke-width="${4*s}">${n}</text>`);
   }
-  const pins=S.places.map((p,i)=>{
-    const x=P.x(p.lon),y=P.y(p.lat),r=(hash(p.id)%21)-10,on=hi===p.id;
-    return `<g class="pin" data-id="${esc(p.id)}" style="cursor:pointer" tabindex="0" role="button" aria-label="${esc(p.name)}">
-      <g transform="translate(${x} ${y}) rotate(${r})" color="var(--red)"><g filter="url(#ink)"><circle r="${(on?24:19)*s}" fill="var(--bg)" stroke="currentColor" stroke-width="${3.5*s}"/><circle r="${(on?18:14)*s}" fill="none" stroke="currentColor" stroke-width="${1.2*s}"/></g>
-      <text y="${6*s}" text-anchor="middle" font-size="${17*s}" font-weight="900" fill="currentColor">${i+1}</text></g>
-      <text x="${x}" y="${y-28*s}" text-anchor="middle" font-size="${17*s}" font-weight="900" fill="var(--red)" paint-order="stroke" stroke="var(--card)" stroke-width="${5*s}">${esc(p.name)}</text></g>`;
+  const R=21*s,boxes=[];CL=[];
+  for(const p of S.places){
+    const x0=P.x(p.lon),y0=P.y(p.lat),c=CL.find(c=>Math.hypot(c.x-x0,c.y-y0)<R*2.4);
+    if(c){c.items.push(p);c.x=c.items.reduce((a,q)=>a+P.x(q.lon),0)/c.items.length;c.y=c.items.reduce((a,q)=>a+P.y(q.lat),0)/c.items.length}
+    else CL.push({x:x0,y:y0,items:[p]});
+  }
+  const cut=t=>{const a=[...t];return a.length>9?a.slice(0,8).join('')+'…':t};
+  const pins=CL.map(c=>{
+    const many=c.items.length>1,f=c.items.at(0),on=c.items.some(q=>q.id===hi),r=(hash(f.id)%21)-10,{x,y}=c;
+    const areas={};c.items.forEach(q=>areas[q.area]=(areas[q.area]||0)+1);
+    const label=many?Object.keys(areas).sort((a,b)=>areas[b]-areas[a]).at(0)||'':cut(f.name);
+    const w=[...label].length*17*s+10*s,lb={l:x-w/2,r:x+w/2,t:y-48*s,b:y-24*s};
+    const show=on||!boxes.some(b=>b.l<lb.r&&lb.l<b.r&&b.t<lb.b&&lb.t<b.b);if(show)boxes.push(lb);
+    const ring=(rr,dx,dy)=>`<g transform="translate(${dx} ${dy})"><circle r="${rr*s}" fill="var(--bg)" stroke="currentColor" stroke-width="${3.5*s}"/><circle r="${(rr-5)*s}" fill="none" stroke="currentColor" stroke-width="${1.2*s}"/></g>`;
+    const big=on?24:20;
+    return `<g class="pin" data-id="${esc(f.id)}" style="cursor:pointer" tabindex="0" role="button" aria-label="${esc(many?label+' '+c.items.length+'か所':f.name)}">
+      <g transform="translate(${x} ${y}) rotate(${r})" color="var(--red)"><g filter="url(#ink)">${many?ring(big,7*s,-5*s):''}${ring(big,0,0)}</g>
+      <text y="${6*s}" text-anchor="middle" font-size="${(many?18:15)*s}" font-weight="900" fill="currentColor">${many?c.items.length:'●'}</text></g>
+      ${show?`<text x="${x}" y="${y-30*s}" text-anchor="middle" font-size="${17*s}" font-weight="900" fill="var(--red)" paint-order="stroke" stroke="var(--card)" stroke-width="${5*s}">${esc(label)}${many?`<tspan font-size="${13*s}"> ${c.items.length}か所</tspan>`:''}</text>`:''}</g>`;
   }).join('');
   svg.innerHTML=`
   <rect width="100%" height="100%" fill="var(--card)"/>
@@ -308,14 +340,22 @@ function drawMap(){
 }
 
 function drawPop(){
-  const pop=$('pop'),i=S.places.findIndex(x=>x.id===hi),p=S.places[i];
-  if(!p){pop.hidden=true;return}
-  const rows=[['エリア',p.addr||p.area],['日付',fmt(p.date)||'未入力'],['メモ',p.memo]].filter(x=>x[1]);
-  pop.innerHTML=`<div class="ph"><span class="num">${i+1}</span><h3>${esc(p.name)}</h3><button class="x" type="button" data-act="close" aria-label="閉じる">×</button></div>
-  <dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${links(p)}
-  <button class="btn" type="button" data-act="edit">編集する</button>`;
+  const pop=$('pop'),c=CL.find(c=>c.items.some(q=>q.id===hi));
+  if(!c){pop.hidden=true;return}
+  const item=p=>{const meta=[fmt(p.date),p.memo].filter(Boolean).join('・');
+    return `<li><b>${esc(p.name)}</b>${meta?`<small>${esc(meta)}</small>`:''}<div class="acts">${links(p)}<button class="btn" type="button" data-act="edit" data-id="${esc(p.id)}">編集</button></div></li>`};
+  if(c.items.length===1){
+    const p=c.items.at(0),rows=[['エリア',p.addr||p.area],['日付',fmt(p.date)||'未入力'],['メモ',p.memo]].filter(x=>x[1]);
+    pop.innerHTML=`<div class="ph"><h3>${esc(p.name)}</h3><button class="x" type="button" data-act="close" aria-label="閉じる">×</button></div>
+    <dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${links(p)}
+    <button class="btn" type="button" data-act="edit" data-id="${esc(p.id)}">編集する</button>`;
+  }else{
+    const items=[...c.items].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.t-b.t);
+    pop.innerHTML=`<div class="ph"><h3>${esc(items.at(0).area||'この辺り')} <small>${items.length}か所</small></h3><button class="x" type="button" data-act="close" aria-label="閉じる">×</button></div>
+    <ol class="plist">${items.map(item).join('')}</ol>`;
+  }
   pop.hidden=false;
-  const box=$('mapbox'),bw=box.clientWidth,bh=box.clientHeight,x=P.x(p.lon)/P.sc,y=P.y(p.lat)/P.sc;
+  const box=$('mapbox'),bw=box.clientWidth,bh=box.clientHeight,x=c.x/P.sc,y=c.y/P.sc;
   const pw=pop.offsetWidth,ph=pop.offsetHeight;
   let l=x>bw/2?x-34-pw:x+34;l=Math.max(12,Math.min(l,bw-pw-12));
   const t=Math.max(12,Math.min(y-40,bh-ph-12));
@@ -355,7 +395,7 @@ function openStation(n){
   ${near?`<p class="near">この駅の近くで行った場所：${near}</p>`:''}
   <label>日付<input type="date" name="date" value="${esc(v?v.date:today())}"></label>
   <label>行ったお店<input name="shop" value="${esc(v?v.shop:'')}" placeholder="例：飛鳥寿司" autocomplete="off"></label>
-  ${v&&v.shop?`<div class="links">${links({kind:'shop',name:v.shop,area:n})}</div>`:''}
+  ${v&&v.shop?`<div class="links">${v.shop.split(/[、,，]/).map(x=>x.trim()).filter(Boolean).map((x,i,a)=>(a.length>1?`<span class="near">${esc(x)}</span>`:'')+links({kind:'shop',name:x,area:n})).join('')}</div>`:''}
   <label>やったこと・メモ<textarea name="memo" placeholder="何を食べた？何をした？">${esc(v?v.memo:'')}</textarea></label>
   <div class="row">${v?'<button class="btn del" value="del" type="submit" formnovalidate>スタンプを取り消す</button>':''}<button class="btn pri" value="ok" type="submit">${v?'保存する':'スタンプを押す'}</button></div>`;
   dlg.showModal();
@@ -372,7 +412,7 @@ function openPlace(id,pos){
   </div>
   <label>エリア・最寄り駅${pos||p?`<input name="area" value="${esc(p?p.area:'')}" placeholder="例：王子" autocomplete="off">`:`<select name="area">${opts}</select>`}</label>
   <label>やったこと・メモ<textarea name="memo" placeholder="何を食べた？何をした？">${esc(p?p.memo:'')}</textarea></label>
-  ${p&&p.kind==='shop'?`<div class="links">${links(p)}</div>`:'<p class="near">お店にすると、食べログとGoogleマップのリンクが自動でつきます。</p>'}
+  ${p&&links(p)?`<div class="links">${links(p)}</div>`:''}${!p||p.kind!=='shop'?'<p class="near">お店にすると、食べログとGoogleマップのリンクが自動でつきます。</p>':''}
   <div class="row">${p?'<button class="btn del" value="del" type="submit" formnovalidate>削除</button>':''}<button class="btn pri" value="ok" type="submit">${p?'保存する':'追加する'}</button></div>`;
   dlg.showModal();
 }
@@ -410,11 +450,11 @@ frm.addEventListener('submit',e=>{
 /* ---------- events ---------- */
 $('route').addEventListener('click',e=>{const b=e.target.closest('.st');if(b)openStation(b.dataset.st)});
 $('pop').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;
-  if(a.dataset.act==='edit')openPlace(hi);else select(null)});
+  if(a.dataset.act==='edit')openPlace(a.dataset.id||hi);else select(null)});
 $('map').addEventListener('keydown',e=>{const g=e.target.closest('.pin');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(g.dataset.id);$('pop').querySelector('.btn')?.focus()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hi&&!dlg.open)select(null)});
 $('map').addEventListener('click',e=>{
-  if(!pick){const g=e.target.closest('.pin');select(g&&g.dataset.id!==hi?g.dataset.id:null);return}
+  if(!pick){const g=e.target.closest('.pin'),c=g&&CL.find(c=>c.items.some(q=>q.id===g.dataset.id));select(c&&!c.items.some(q=>q.id===hi)?g.dataset.id:null);return}
   const svg=$('map'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
   const q=pt.matrixTransform(svg.getScreenCTM().inverse());
   const lat=P.b-q.y/P.k,lon=P.c+q.x/(P.k*P.cx);
@@ -450,9 +490,32 @@ function persist(ch){
   if(ch.kt){const v=S.kt[ch.kt],ref=doc(fs,'kt',stKey(ch.kt));(v?setDoc(ref,{name:ch.kt,date:v.date||'',shop:v.shop||'',memo:v.memo||''}):deleteDoc(ref)).catch(fail)}
   if(ch.pl){const p=S.places.find(x=>x.id===ch.pl),ref=doc(fs,'places',ch.pl);(p?setDoc(ref,cleanP(p)):deleteDoc(ref)).catch(fail)}
 }
+/* 2026-12-12 追加分：一度だけ反映（反映を確認したら削除する） */
+const D=(d,n)=>Date.parse(d)+n;
+const ADD=[
+ {id:'pt-1116-1',name:'ととけむり',kind:'shop',area:'高田馬場',lat:35.7131,lon:139.7052,date:'2026-11-16',memo:'日本酒',t:D('2026-11-16',1)},
+ {id:'pa-1127-1',name:'CRAFT×CRAFT',kind:'shop',area:'赤羽',lat:35.7772,lon:139.7228,date:'2026-11-27',memo:'はしご酒 1軒目',t:D('2026-11-27',1)},
+ {id:'pa-1127-2',name:'丸健水産',kind:'shop',area:'赤羽',lat:35.7781,lon:139.7226,date:'2026-11-27',memo:'はしご酒 2軒目',t:D('2026-11-27',2)},
+ {id:'pa-1127-3',name:'UNDERGROUND',kind:'shop',area:'赤羽',lat:35.7790,lon:139.7236,date:'2026-11-27',memo:'はしご酒 3軒目',t:D('2026-11-27',3)},
+ {id:'pa-1127-4',name:'刻刻刻刻坐',kind:'shop',area:'赤羽',lat:35.7799,lon:139.7222,date:'2026-11-27',memo:'はしご酒 4軒目',t:D('2026-11-27',4)},
+ {id:'po-1201-2',name:'CROWN',kind:'shop',area:'王子',lat:35.7541,lon:139.7384,date:'2026-12-01',memo:'2軒目（バー）',t:D('2026-12-01',2)},
+ {id:'pn-1209-1',name:'映画「このごにおよんで愛など」',kind:'spot',area:'日本橋',lat:35.6862,lon:139.7742,date:'2026-12-09',memo:'1つ目',t:D('2026-12-09',1)},
+ {id:'pn-1209-2',name:'飲茶倶楽部',kind:'shop',area:'日本橋',lat:35.6876,lon:139.7731,date:'2026-12-09',memo:'点心',t:D('2026-12-09',2)},
+ {id:'pn-1209-3',name:'クラフトビール',kind:'spot',area:'日本橋',lat:35.6848,lon:139.7752,date:'2026-12-09',memo:'3つ目（店名未記入）',t:D('2026-12-09',3)}];
+let patched=false;
+function patch(){
+  if(patched)return;patched=true;
+  for(const a of ADD)if(!S.places.some(p=>p.id===a.id)){const{id,...b}=a;setDoc(doc(fs,'places',id),cleanP({...b,addr:known(a.name)?.addr||'',tabelog:'',gmap:''})).catch(fail)}
+  for(const id of ['p2','p3','p4'])if(S.places.some(p=>p.id===id))deleteDoc(doc(fs,'places',id)).catch(fail);
+  const p1=S.places.find(p=>p.id==='p1');
+  if(p1&&!p1.date)setDoc(doc(fs,'places','p1'),cleanP({...p1,date:'2026-12-01',memo:p1.memo||'1軒目',t:D('2026-12-01',1)})).catch(fail);
+  const K={'赤羽':{date:'2026-11-27',shop:'CRAFT×CRAFT、丸健水産、UNDERGROUND、刻刻刻刻坐',memo:'はしご酒 4軒'},'王子':{date:'2026-12-01',shop:'飛鳥寿司、CROWN',memo:''}};
+  for(const n in K){const v=S.kt[n];if(v&&!v.date)setDoc(doc(fs,'kt',stKey(n)),{name:n,date:K[n].date,shop:K[n].shop,memo:v.memo||K[n].memo}).catch(fail)}
+}
 function ready(){
   if(!gotP||!gotK)return;
   clearTimeout(tmo);status('');
+  patch();
 }
 const gate=(msg,btn)=>{$('gate').hidden=false;$('login').hidden=false;$('gmsg').innerHTML=msg;$('login').textContent=btn||'Googleでログイン'};
 $('gstamp').innerHTML=stamp('ふたり','',false).replace('京浜東北線','STAMP BOOK');

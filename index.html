@@ -399,17 +399,32 @@ function openStation(n){
   <div class="row">${v?'<button class="btn del" value="del" type="submit" formnovalidate>スタンプを取り消す</button>':''}<button class="btn pri" value="ok" type="submit">${v?'保存する':'スタンプを押す'}</button></div>`;
   dlg.showModal();
 }
+/* 地図にない駅の位置を調べる（HeartRails Express 駅データ） */
+const geoCache={};
+function lookupStation(name){
+  if(geoCache[name])return Promise.resolve(geoCache[name]);
+  return new Promise(res=>{
+    const cb='__hr'+Date.now(),s=document.createElement('script');
+    const done=v=>{clearTimeout(tm);delete window[cb];s.remove();res(v)};
+    const tm=setTimeout(()=>done(null),8000);
+    window[cb]=d=>{const st=d&&d.response&&d.response.station&&d.response.station[0];done(st?(geoCache[name]=[+st.y,+st.x]):null)};
+    s.onerror=()=>done(null);
+    s.src='https://express.heartrails.com/api/json?method=getStations&name='+encodeURIComponent(name)+'&jsonp='+cb;
+    document.head.appendChild(s);
+  });
+}
 function openPlace(id,pos){
   const p=id?S.places.find(x=>x.id===id):null;
   ctx={type:'pl',id,pos};
-  const opts=Object.keys(ST).map(n=>`<option ${n===(p?p.area:'王子')?'selected':''}>${n}</option>`).join('');
+  const opts=Object.keys(ST).map(n=>`<option value="${n}"></option>`).join('');
   frm.innerHTML=`<div class="dh"><h3>${p?esc(p.name):'場所を追加'}</h3><button class="x" value="cancel" type="submit" formnovalidate aria-label="閉じる">×</button></div>
   <label>名前<input name="name" required value="${esc(p?p.name:'')}" placeholder="お店や場所の名前" autocomplete="off"></label>
   <div class="two">
     <label>種類<select name="kind"><option value="shop" ${!p||p.kind==='shop'?'selected':''}>お店</option><option value="spot" ${p&&p.kind==='spot'?'selected':''}>場所・街</option><option value="event" ${p&&p.kind==='event'?'selected':''}>イベント</option></select></label>
     <label>日付<input type="date" name="date" value="${esc(p?p.date:today())}"></label>
   </div>
-  <label>エリア・最寄り駅${pos||p?`<input name="area" value="${esc(p?p.area:'')}" placeholder="例：王子" autocomplete="off">`:`<select name="area">${opts}</select>`}</label>
+  <label>エリア・最寄り駅${pos||p?`<input name="area" value="${esc(p?p.area:'')}" placeholder="例：王子" autocomplete="off">`:`<input name="area" list="stlist" required placeholder="例：王子、三軒茶屋" autocomplete="off"><datalist id="stlist">${opts}</datalist>`}</label>
+  ${pos||p?'':'<p class="near" id="geomsg">地図にない駅も入力できます。位置は自動で調べて、地図が広がります。</p>'}
   <label>やったこと・メモ<textarea name="memo" placeholder="何を食べた？何をした？">${esc(p?p.memo:'')}</textarea></label>
   ${p&&links(p)?`<div class="links">${links(p)}</div>`:''}${!p||p.kind!=='shop'?'<p class="near">お店にすると、食べログとGoogleマップのリンクが自動でつきます。</p>':''}
   <div class="row">${p?'<button class="btn del" value="del" type="submit" formnovalidate>削除</button>':''}<button class="btn pri" value="ok" type="submit">${p?'保存する':'追加する'}</button></div>`;
@@ -430,13 +445,25 @@ frm.addEventListener('submit',e=>{
     if(act==='del'){if(i>=0)S.places.splice(i,1);hi=null}
     else{
       const name=(f.get('name')||'').trim();if(!name){e.preventDefault();return}
-      const area=(f.get('area')||'').trim();
+      const area=(f.get('area')||'').trim().replace(/駅$/,'');
+      if(i<0&&!ctx.pos&&!ST[area]&&!(known(name)?.lat)&&!(ctx.geo&&ctx.geo.area===area)){
+        e.preventDefault();
+        const msg=$('geomsg'),btn=e.submitter;
+        if(!area){msg.textContent='エリア・最寄り駅を入力してください。';return}
+        msg.textContent=`「${area}」の場所を調べています…`;if(btn)btn.disabled=true;
+        lookupStation(area).then(g=>{
+          if(btn)btn.disabled=false;
+          if(g){ctx.geo={area,g};frm.requestSubmit(btn||undefined)}
+          else msg.textContent=`「${area}」駅が見つかりませんでした。駅名を確かめるか、「地図で追加」を使ってください。`;
+        });
+        return;
+      }
       const ex={kind:f.get('kind')||'spot'};
       if(i>=0)Object.assign(S.places[i],{name,area,date:f.get('date')||'',memo:f.get('memo')||''},ex);
       else{
         let lat,lon;
         if(ctx.pos)[lat,lon]=ctx.pos;
-        else{const g=ST[area]||ST['王子'];const j=(hash(name)%100)/100*Math.PI*2;lat=g[0]+Math.sin(j)*.0012;lon=g[1]+Math.cos(j)*.0015}
+        else{const g=ST[area]||(ctx.geo&&ctx.geo.area===area&&ctx.geo.g)||ST['王子'];const j=(hash(name)%100)/100*Math.PI*2;lat=g[0]+Math.sin(j)*.0012;lon=g[1]+Math.cos(j)*.0015}
         const id='p'+Date.now().toString(36);ch={pl:id};
         const kn=known(name);if(kn&&!ctx.pos&&kn.lat){lat=kn.lat;lon=kn.lon}
         S.places.push({id,name,area,lat,lon,date:f.get('date')||'',memo:f.get('memo')||'',...ex,t:Date.now()});hi=id;

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ふたりのスタンプ帳</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="スタンプ帳">
+<meta name="theme-color" content="#00a7db">
+<meta name="description" content="A two-person stamp rally notebook for places visited together in Tokyo, with links to restaurant review and map pages for shops. Visited shops and stations are plotted on a hand-drawn rail map, and a stretch of a commuter line is shown as a station strip where each visited station gets a red ink stamp with date and memo. Like a train station stamp rally book or a travel passport.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1820);--ink:light-dark(#14222b,#e9f3f7);--mute:light-dark(#5d6f79,#9bb0ba);
+--kt:#00a7db;--ktd:light-dark(#0088b5,#3cc4ee);--ym:#8cc63f;--sk:#00ac9a;
+--band:light-dark(#00a7db,#00506f);--card:light-dark(#f2f9fc,#13242e);--line:light-dark(#d5e6ee,#24404e);
+--red:light-dark(#d4302a,#ff5a4e);--water:light-dark(#d7eef8,#11303f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Dela Gothic One","Zen Maru Gothic",sans-serif;font-weight:400;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+
+header{background:var(--band);color:#fff;padding:36px 0 30px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:repeating-linear-gradient(90deg,#fff 0 28px,transparent 28px 44px);opacity:.35}
+header h1{font-size:clamp(32px,6vw,52px)}
+header p{margin:8px 0 22px;opacity:.92}
+.stats{display:flex;flex-wrap:wrap;gap:12px 36px}
+.stats div{display:flex;align-items:baseline;gap:8px}
+.stats b{font:400 clamp(30px,5vw,44px)/1 "Dela Gothic One",sans-serif}
+.stats span{font-size:14px;opacity:.9}
+
+.sync{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:6px 14px;border-radius:99px;background:#ffffff26;font-size:14px;font-weight:700}
+.sync::before{content:"";width:9px;height:9px;border-radius:50%;background:#fff;opacity:.6}
+.sync.ok::before{background:#7dff9a;opacity:1}.sync.err{background:#d4302a}
+#mig{margin-top:12px;background:#fff;color:#d4302a;border-color:#fff}
+#mig[hidden]{display:none}
+#gate{position:fixed;inset:0;z-index:50;background:var(--band);color:#fff;display:grid;place-items:center;padding:24px;text-align:center}
+#gate[hidden]{display:none}
+#gate h1{font-size:clamp(34px,9vw,52px);margin-bottom:10px}
+#gate p{margin:8px auto;max-width:340px;line-height:1.7}
+#gate .btn{background:#fff;color:#14222b;border-color:#fff;margin-top:18px;font-size:17px;padding:10px 26px}
+#gate .warn{background:#d4302a;border-radius:12px;padding:10px 14px;font-weight:700}
+#gate .stampbig{width:120px;height:120px;color:#fff;margin:0 auto 14px}
+.who{color:var(--mute);font-size:14px}.who button{background:none;border:0;color:var(--ktd);text-decoration:underline;padding:8px 4px;font-size:14px}
+section{padding:40px 0}
+@media(max-width:600px){section{padding:28px 0}.head .btns{width:100%}.head .btn{flex:1}}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:18px}
+h2{font-size:clamp(24px,3.6vw,34px)}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+
+.mapbox{background:var(--card);border-radius:18px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.mapbox svg{display:block;width:100%;height:auto}
+.num{width:40px;height:40px;border-radius:50%;border:2.5px solid var(--red);color:var(--red);display:grid;place-items:center;font-weight:900;transform:rotate(-8deg)}
+.pin:focus{outline:none}.pin:focus-visible circle{stroke-width:6}
+.pop{position:absolute;z-index:3;width:300px;max-width:calc(100% - 24px);background:var(--bg);color:var(--ink);border-radius:16px;box-shadow:0 12px 32px #0003;border:1px solid var(--line);padding:14px 16px 16px;display:grid;gap:8px;animation:pop .18s ease-out}
+.pop[hidden]{display:none}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.pop .ph{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.pop h3{margin:0;font:400 21px/1.2 "Dela Gothic One",sans-serif;overflow-wrap:anywhere}
+.pop .x{width:44px;height:44px;margin:-8px -10px -8px 0;border:0;background:none;color:var(--mute);font-size:24px;border-radius:50%}
+.pop dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px}
+.pop dt{color:var(--mute);font-size:13px;padding-top:2px}.pop dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.pop .lk{padding:2px 0 0}
+.pop .btn{justify-self:start;min-height:40px;padding:6px 16px;font-size:14px}
+@media(max-width:600px){.pop{left:10px!important;right:10px;top:auto!important;bottom:10px;width:auto;max-width:none}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+.mapbox.pick{outline:3px dashed var(--red);outline-offset:-3px}
+.mapbox.pick svg{cursor:crosshair}
+.hint{position:absolute;left:12px;top:12px;background:var(--red);color:#fff;border-radius:99px;padding:6px 14px;font-size:14px;font-weight:700;display:none}
+.pick .hint{display:block}
+.legend{position:absolute;right:12px;bottom:10px;font-size:13px;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap;background:color-mix(in srgb,var(--card) 85%,transparent);padding:4px 10px;border-radius:8px}
+.legend i{display:inline-block;width:18px;height:5px;border-radius:3px;vertical-align:middle;margin-right:4px}
+
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:8px 18px;border-radius:99px;border:2px solid var(--ink);background:transparent;color:var(--ink);font-weight:700}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.on{background:var(--ink);color:var(--bg)}
+
+
+.lk{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 2px 70px}
+dialog .lk{padding:0;margin-top:-8px}
+.lk a{font-size:14px;font-weight:700;color:var(--ktd);text-decoration:none;border:1.5px solid var(--line);border-radius:99px;padding:6px 14px;min-height:36px;display:inline-flex;align-items:center}
+.lk a:hover{border-color:var(--ktd)}
+.route-sec{background:var(--card);border-block:1px solid var(--line)}
+.prog{display:flex;align-items:center;gap:14px;min-width:240px}
+.bar{flex:1;height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--kt);border-radius:99px;transition:width .4s}
+.prog b{font:400 26px/1 "Dela Gothic One",sans-serif;color:var(--ktd);white-space:nowrap}
+.scroll{overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px}
+.route{display:grid;grid-template-columns:repeat(20,minmax(58px,1fr));min-width:1180px;position:relative;padding-top:6px}
+.route::before{content:"";position:absolute;left:29px;right:29px;top:118px;height:12px;background:var(--kt);border-radius:6px}
+.st{scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;border:0;background:none;color:var(--ink);padding:0 2px 6px;position:relative}
+.slot{width:56px;height:96px;display:grid;place-items:end center;padding-bottom:4px}
+.slot svg{width:58px;height:58px;color:var(--red);overflow:visible}
+.slot .empty{width:46px;height:46px;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;color:var(--mute);font-size:12px}
+.st:hover .empty{border-color:var(--red);color:var(--red)}
+.dot{width:24px;height:24px;border-radius:50%;background:var(--bg);border:5px solid var(--kt);margin:6px 0 10px;position:relative;z-index:1}
+.st.on .dot{border-color:var(--red);background:var(--red)}
+.nm{writing-mode:vertical-rl;font-weight:700;font-size:16px;letter-spacing:.08em;min-height:6em}
+.st.on .nm{color:var(--red)}
+.st small{font-size:13px;color:var(--mute);margin-top:4px;text-align:center;line-height:1.3}
+.st .dt{font-weight:900;color:var(--red);font-size:14px}.st .dt.no{color:var(--mute);font-weight:500}
+.st .sh{font-size:12px;max-width:56px;overflow-wrap:anywhere}
+.ends{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-top:6px;min-width:1180px}
+
+.stp{animation:press .35s ease-out}
+@keyframes press{0%{transform:scale(1.6) rotate(var(--r));opacity:0}60%{transform:scale(.94) rotate(var(--r));opacity:1}100%{transform:scale(1) rotate(var(--r))}}
+@media(prefers-reduced-motion:reduce){.stp{animation:none}.bar i{transition:none}}
+
+dialog{border:0;border-radius:20px;padding:0;width:min(440px,calc(100vw - 32px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0008}
+dialog form{padding:22px;display:grid;gap:14px}
+dialog h3{margin:0;font:400 24px/1.2 "Dela Gothic One",sans-serif}
+label{display:grid;gap:4px;font-weight:700;font-size:14px}
+input,textarea,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+textarea{min-height:76px;resize:vertical}
+.near{font-size:14px;color:var(--mute);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.row .del{margin-inline-end:auto;border-color:var(--red);color:var(--red)}
+
+details{margin-top:8px;color:var(--mute);font-size:14px}
+details textarea{font-size:13px;min-height:110px;margin:8px 0}
+footer{padding:28px 0 48px;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" result="d"/><feComponentTransfer in="n" result="m"><feFuncA type="discrete" tableValues="1 1 1 0 1 1 1 1 0 1"/></feComponentTransfer><feComposite in="d" in2="m" operator="in"/></filter>
+</svg>
+
+<header>
+  <div class="wrap">
+    <h1>ふたりのスタンプ帳</h1>
+    <p>一緒に行ったお店と駅を、ひとつずつ押していく記録。</p>
+    <div class="stats" id="stats"></div>
+    <div class="sync" id="sync" role="status">読み込み中…</div><br>
+    <button class="btn" id="mig" type="button" hidden></button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <h2>行った場所マップ</h2>
+          <p class="sub">地図のハンコをタップすると、日付・メモ・リンクが見られます。地図は場所が増えると自動で広がります。</p>
+        </div>
+        <div class="btns">
+          <button class="btn pri" id="addSt" type="button">＋ 駅から追加</button>
+          <button class="btn" id="addMap" type="button">地図で追加</button>
+        </div>
+      </div>
+        <div class="mapbox" id="mapbox">
+          <span class="hint">追加したい場所をタップ</span>
+          <svg id="map" role="group" aria-label="行った場所の地図"></svg>
+          <div class="pop" id="pop" role="dialog" aria-label="場所の詳細" hidden></div>
+          <div class="legend"><span><i style="background:var(--kt)"></i>京浜東北線</span><span><i style="background:var(--ym)"></i>山手線</span><span><i style="background:var(--sk)"></i>埼京線</span></div>
+        </div>
+    </div>
+  </section>
+
+  <section class="route-sec">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <h2>京浜東北線 秋葉原 → 大宮</h2>
+          <p class="sub">20駅。駅をタップして、日付・行ったお店・やったことを記録してスタンプ。もう一度タップで編集や取り消し。</p>
+        </div>
+        <div class="prog"><div class="bar"><i id="pbar"></i></div><b id="pnum"></b></div>
+      </div>
+      <div class="scroll" id="rscroll">
+        <div class="route" id="route"></div>
+        <div class="ends"><span>← 秋葉原・東京方面</span><span>大宮 →</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    二人のGoogleアカウントでログインしている間、記録は自動で同期されます。
+    <div class="who" id="who"></div>
+    <details>
+      <summary>データの書き出し・読み込み</summary>
+      <textarea id="io" aria-label="データ"></textarea>
+      <div class="btns"><button class="btn" id="copy" type="button">コピー</button><button class="btn" id="load" type="button">貼り付けた内容を読み込む</button><span id="iomsg"></span></div>
+    </details>
+  </div>
+</footer>
+
+<div id="gate"><div>
+  <div class="stampbig" id="gstamp"></div>
+  <h1>ふたりのスタンプ帳</h1>
+  <p id="gmsg">読み込み中…</p>
+  <button class="btn" id="login" type="button" hidden>Googleでログイン</button>
+</div></div>
+
+<dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+{
+const KT=[['秋葉原',35.6984,139.7731],['御徒町',35.7075,139.7748],['上野',35.7138,139.7770],['鶯谷',35.7215,139.7781],['日暮里',35.7281,139.7710],['西日暮里',35.7320,139.7668],['田端',35.7381,139.7608],['上中里',35.7471,139.7457],['王子',35.7528,139.7380],['東十条',35.7636,139.7268],['赤羽',35.7778,139.7210],['川口',35.8020,139.7174],['西川口',35.8155,139.7040],['蕨',35.8277,139.6904],['南浦和',35.8476,139.6693],['浦和',35.8586,139.6572],['北浦和',35.8718,139.6455],['与野',35.8846,139.6386],['さいたま新都心',35.8936,139.6330],['大宮',35.9063,139.6240]];
+const SOUTH=[['新橋',35.6663,139.7583],['有楽町',35.6750,139.7628],['東京',35.6812,139.7671],['神田',35.6918,139.7709]];
+const YMW=[['駒込',35.7365,139.7470],['巣鴨',35.7334,139.7393],['大塚',35.7318,139.7286],['池袋',35.7295,139.7109],['目白',35.7212,139.7066],['高田馬場',35.7126,139.7038],['新大久保',35.7012,139.7000],['新宿',35.6896,139.7006],['代々木',35.6830,139.7020],['原宿',35.6702,139.7027]];
+const SK=[['十条',35.7633,139.7222],['板橋',35.7456,139.7194]];
+const OTHER=[['日本橋',35.6820,139.7740]];
+const ST={};[...KT,...SOUTH,...YMW,...SK,...OTHER].forEach(s=>ST[s[0]]=[s[1],s[2]]);
+const YM=[...SOUTH,...KT.slice(0,7)].concat(YMW);
+const KTL=[...SOUTH,...KT];
+const SKL=[['赤羽'],['十条'],['板橋'],['池袋'],['新宿']];
+const ARA=[[35.800,139.640],[35.790,139.680],[35.789,139.700],[35.787,139.722],[35.781,139.745],[35.775,139.765],[35.768,139.782],[35.756,139.800]];
+const SUM=[[35.784,139.727],[35.773,139.737],[35.763,139.752],[35.757,139.770],[35.748,139.790],[35.738,139.803]];
+
+let S={places:[],kt:{}};
+/* claude.ai 版から引き継ぐ記録（Firestore が空のときだけ取り込み） */
+const IMPORT={places:[
+ {id:'p1',name:'飛鳥寿司',kind:'shop',area:'王子',addr:'東京都北区王子1-17-1',lat:35.7531,lon:139.7392,date:'',memo:'',tabelog:'https://tabelog.com/tokyo/A1323/A132303/13036597/',gmap:'',t:1},
+ {id:'p2',name:'赤羽',kind:'spot',area:'赤羽',addr:'',lat:35.7778,lon:139.7210,date:'',memo:'',tabelog:'',gmap:'',t:2},
+ {id:'p3',name:'日本橋',kind:'spot',area:'日本橋',addr:'',lat:35.6820,lon:139.7740,date:'',memo:'',tabelog:'',gmap:'',t:3},
+ {id:'p4',name:'高田馬場',kind:'spot',area:'高田馬場',addr:'',lat:35.7126,lon:139.7038,date:'',memo:'',tabelog:'',gmap:'',t:4}],
+ kt:{'王子':{date:'',shop:'飛鳥寿司',memo:''},'赤羽':{date:'',shop:'',memo:''}}};
+
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+const fmt=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${y}.${+m}.${+dd}`};
+const today=()=>{const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
+/* 調べて確認したお店のリンク（店名で照合） */
+const KNOWN={
+ '飛鳥寿司':{addr:'東京都北区王子1-17-1',tabelog:'https://tabelog.com/tokyo/A1323/A132303/13036597/',gq:'回転寿司 飛鳥 東京都北区王子1-17-1'}
+};
+const ALIAS={'回転寿司 飛鳥':'飛鳥寿司','回転寿司飛鳥':'飛鳥寿司','飛鳥':'飛鳥寿司'};
+const known=n=>KNOWN[ALIAS[(n||'').trim()]||(n||'').trim()];
+const gmapUrl=p=>safeUrl(p.gmap)||(known(p.name)?.gq&&'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(known(p.name).gq))||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([p.name,p.addr||p.area].filter(Boolean).join(' '));
+const tabeUrl=p=>safeUrl(p.tabelog)||known(p.name)?.tabelog||'https://www.google.com/search?q='+encodeURIComponent('食べログ '+p.name+' '+(p.area||''));
+const links=p=>p.kind==='shop'?`<span class="lk"><a href="${esc(tabeUrl(p))}" target="_blank" rel="noopener">${safeUrl(p.tabelog)||known(p.name)?.tabelog?'食べログ':'食べログで検索'}</a><a href="${esc(gmapUrl(p))}" target="_blank" rel="noopener">Googleマップ</a></span>`:'';
+const dist=(a,b,c,d)=>Math.hypot((a-c)*111,(b-d)*111*Math.cos(a*Math.PI/180));
+
+function stamp(name,date,anim){
+  const r=(hash(name)%29)-14;
+  const fs=Math.min(25,68/[...name].length);
+  return `<svg viewBox="0 0 100 100" class="${anim?'stp':''}" style="--r:${r}deg;transform:rotate(${r}deg)" aria-hidden="true"><g filter="url(#ink)" fill="none" stroke="currentColor"><circle cx="50" cy="50" r="46" stroke-width="5"/><circle cx="50" cy="50" r="38" stroke-width="1.6"/><g fill="currentColor" stroke="none" font-family="Zen Maru Gothic,sans-serif" font-weight="900" text-anchor="middle"><text x="50" y="30" font-size="9">京浜東北線</text><text x="50" y="${57+fs*.1}" font-size="${fs}">${esc(name)}</text><text x="50" y="76" font-size="9">${esc(fmt(date)||'訪問')}</text></g></g></svg>`;
+}
+
+/* ---------- map ---------- */
+let P,hi=null,pick=false;
+function bounds(){
+  let a=35.672,b=35.792,c=139.685,d=139.797;
+  for(const p of S.places){a=Math.min(a,p.lat-.008);b=Math.max(b,p.lat+.008);c=Math.min(c,p.lon-.01);d=Math.max(d,p.lon+.01)}
+  const k=8000,cx=Math.cos(35.75*Math.PI/180);
+  const cw=$('mapbox').clientWidth||700,th=Math.min(innerHeight*.8,cw*(cw<600?1.7:1.3),860),want=cw/th;
+  let W=(d-c)*k*cx,H=(b-a)*k;
+  if(W/H<want){const add=(H*want-W)/(k*cx)/2;c-=add;d+=add;W=H*want}else{const add=(W/want-H)/k/2;a-=add;b+=add;H=W/want}
+  const sc=W/cw;
+  P={a,b,c,d,k,cx,W,H,sc,x:lon=>(lon-c)*k*cx,y:lat=>(b-lat)*k};
+}
+const pts=arr=>arr.map(s=>{const g=s[1]!=null?[s[1],s[2]]:ST[s[0]];return `${P.x(g[1]).toFixed(1)},${P.y(g[0]).toFixed(1)}`}).join(' ');
+const ptsRaw=arr=>arr.map(g=>`${P.x(g[1]).toFixed(1)},${P.y(g[0]).toFixed(1)}`).join(' ');
+
+function drawMap(){
+  bounds();
+  const s=P.sc,svg=$('map');
+  svg.setAttribute('viewBox',`0 0 ${P.W.toFixed(0)} ${P.H.toFixed(0)}`);
+  const vis=(la,lo)=>la>P.a&&la<P.b&&lo>P.c&&lo<P.d;
+  const lab=[];
+  const seen=new Set();
+  for(const [n,la,lo] of [...KTL,...YMW,...SK]){
+    if(seen.has(n)||!vis(la,lo))continue;seen.add(n);
+    if(S.places.some(p=>dist(p.lat,p.lon,la,lo)<0.25))continue;
+    const kt=KT.some(k=>k[0]===n),west=lo<139.735&&!kt||n==='高田馬場'||n==='池袋';
+    const x=P.x(lo),y=P.y(la);
+    lab.push(`<circle cx="${x}" cy="${y}" r="${5*s}" fill="var(--bg)" stroke="var(--ink)" stroke-width="${2*s}"/><text x="${x+(west?-10:10)*s}" y="${y+5*s}" font-size="${14*s}" text-anchor="${west?'end':'start'}" fill="var(--mute)" paint-order="stroke" stroke="var(--card)" stroke-width="${4*s}">${n}</text>`);
+  }
+  const pins=S.places.map((p,i)=>{
+    const x=P.x(p.lon),y=P.y(p.lat),r=(hash(p.id)%21)-10,on=hi===p.id;
+    return `<g class="pin" data-id="${esc(p.id)}" style="cursor:pointer" tabindex="0" role="button" aria-label="${esc(p.name)}">
+      <g transform="translate(${x} ${y}) rotate(${r})" color="var(--red)"><g filter="url(#ink)"><circle r="${(on?24:19)*s}" fill="var(--bg)" stroke="currentColor" stroke-width="${3.5*s}"/><circle r="${(on?18:14)*s}" fill="none" stroke="currentColor" stroke-width="${1.2*s}"/></g>
+      <text y="${6*s}" text-anchor="middle" font-size="${17*s}" font-weight="900" fill="currentColor">${i+1}</text></g>
+      <text x="${x}" y="${y-28*s}" text-anchor="middle" font-size="${17*s}" font-weight="900" fill="var(--red)" paint-order="stroke" stroke="var(--card)" stroke-width="${5*s}">${esc(p.name)}</text></g>`;
+  }).join('');
+  svg.innerHTML=`
+  <rect width="100%" height="100%" fill="var(--card)"/>
+  <polyline points="${ptsRaw(ARA)}" fill="none" stroke="var(--water)" stroke-width="${26*s}" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="${ptsRaw(SUM)}" fill="none" stroke="var(--water)" stroke-width="${12*s}" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="${P.x(139.700)}" y="${P.y(35.7945)}" font-size="${14*s}" fill="var(--ktd)" opacity=".7">荒川</text>
+  <text x="${P.x(139.752)}" y="${P.y(35.7585)}" font-size="${13*s}" fill="var(--ktd)" opacity=".7">隅田川</text>
+  <polyline points="${pts(SKL)}" fill="none" stroke="var(--sk)" stroke-width="${6*s}" stroke-linejoin="round" opacity=".8"/>
+  <polyline points="${pts(KTL)}" fill="none" stroke="var(--kt)" stroke-width="${13*s}" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="${pts(YM)}" fill="none" stroke="var(--ym)" stroke-width="${6*s}" stroke-linejoin="round" stroke-linecap="round"/>
+  ${lab.join('')}${pins}`;
+}
+
+function drawPop(){
+  const pop=$('pop'),i=S.places.findIndex(x=>x.id===hi),p=S.places[i];
+  if(!p){pop.hidden=true;return}
+  const rows=[['エリア',p.addr||p.area],['日付',fmt(p.date)||'未入力'],['メモ',p.memo]].filter(x=>x[1]);
+  pop.innerHTML=`<div class="ph"><span class="num">${i+1}</span><h3>${esc(p.name)}</h3><button class="x" type="button" data-act="close" aria-label="閉じる">×</button></div>
+  <dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${links(p)}
+  <button class="btn" type="button" data-act="edit">編集する</button>`;
+  pop.hidden=false;
+  const box=$('mapbox'),bw=box.clientWidth,bh=box.clientHeight,x=P.x(p.lon)/P.sc,y=P.y(p.lat)/P.sc;
+  const pw=pop.offsetWidth,ph=pop.offsetHeight;
+  let l=x>bw/2?x-34-pw:x+34;l=Math.max(12,Math.min(l,bw-pw-12));
+  const t=Math.max(12,Math.min(y-40,bh-ph-12));
+  pop.style.left=l+'px';pop.style.top=t+'px';
+}
+function select(id){hi=id;drawMap();drawPop()}
+
+/* ---------- route ---------- */
+let justStamped=null;
+function drawRoute(){
+  $('route').innerHTML=KT.map(([n])=>{
+    const v=S.kt[n];
+    return `<button type="button" class="st ${v?'on':''}" data-st="${n}" aria-label="${n}${v?'（スタンプ済み）':''}"><span class="slot">${v?stamp(n,v.date,justStamped===n):'<span class="empty">押す</span>'}</span><span class="dot"></span><span class="nm">${n}</span>${v?`<small class="dt ${v.date?'':'no'}">${v.date?esc(fmt(v.date).slice(5).replace('.','/')):'日付？'}</small>${v.shop?`<small class="sh">${esc(v.shop)}</small>`:''}`:''}</button>`;
+  }).join('');
+  justStamped=null;
+  const c=Object.keys(S.kt).filter(n=>KT.some(k=>k[0]===n)).length;
+  $('pbar').style.width=(c/KT.length*100)+'%';
+  $('pnum').textContent=`${c} / ${KT.length}`;
+}
+
+function drawStats(){
+  const c=Object.keys(S.kt).length;
+  const ds=[...S.places.map(p=>p.date),...Object.values(S.kt).map(v=>v.date)].filter(Boolean).sort();
+  $('stats').innerHTML=`<div><b>${S.places.length}</b><span>か所 行った</span></div><div><b>${c}</b><span>/ ${KT.length} 駅 スタンプ</span></div>${ds.length?`<div><b>${esc(fmt(ds.at(-1)).slice(5))}</b><span>最近のおでかけ</span></div>`:''}`;
+}
+function render(){drawMap();drawPop();drawRoute();drawStats();$('io').value=JSON.stringify(S)}
+
+/* ---------- dialog ---------- */
+const dlg=$('dlg'),frm=$('frm');
+let ctx=null;
+function openStation(n){
+  const v=S.kt[n];
+  const g=ST[n];
+  const near=S.places.filter(p=>dist(p.lat,p.lon,g[0],g[1])<0.9).map(p=>esc(p.name)).join('、');
+  ctx={type:'st',n};
+  frm.innerHTML=`<h3>${n}</h3>${near?`<p class="near">この駅の近くで行った場所：${near}</p>`:''}
+  <label>日付<input type="date" name="date" value="${esc(v?v.date:today())}"></label>
+ ${v&&v.shop?`<p class="near">お店のリンク：</p>${links({kind:'shop',name:v.shop,area:n})}`:''}
+  <label>行ったお店<input name="shop" value="${esc(v?v.shop:'')}" placeholder="例：飛鳥寿司"></label>
+  <label>やったこと・メモ<textarea name="memo" placeholder="何を食べた？何をした？">${esc(v?v.memo:'')}</textarea></label>
+  <div class="row">${v?'<button class="btn del" value="del" type="submit">取り消す</button>':''}<button class="btn" value="cancel" type="submit">閉じる</button><button class="btn pri" value="ok" type="submit">${v?'保存':'スタンプを押す'}</button></div>`;
+  dlg.showModal();
+}
+function openPlace(id,pos){
+  const p=id?S.places.find(x=>x.id===id):null;
+  ctx={type:'pl',id,pos};
+  const opts=Object.keys(ST).map(n=>`<option ${n===(p?p.area:'王子')?'selected':''}>${n}</option>`).join('');
+  frm.innerHTML=`<h3>${p?esc(p.name):'場所を追加'}</h3>
+  <label>種類<select name="kind"><option value="shop" ${p&&p.kind==='shop'?'selected':''}>お店</option><option value="spot" ${p&&p.kind!=='shop'?'selected':''}>場所・駅・街</option></select></label>
+  <label>名前<input name="name" required value="${esc(p?p.name:'')}" placeholder="お店や場所の名前"></label>
+  <label>エリア・最寄り駅${pos||p?`<input name="area" value="${esc(p?p.area:'')}" placeholder="例：王子">`:`<select name="area">${opts}</select>`}</label>
+  <label>日付<input type="date" name="date" value="${esc(p?p.date:today())}"></label>
+  <label>やったこと・メモ<textarea name="memo">${esc(p?p.memo:'')}</textarea></label>
+  ${p&&p.kind==='shop'?`<p class="near">リンク：</p>${links(p)}`:'<p class="near">お店を選ぶと、食べログとGoogleマップのリンクが自動でつきます。</p>'}
+  <div class="row">${p?'<button class="btn del" value="del" type="submit">削除</button>':''}<button class="btn" value="cancel" type="submit" formnovalidate>閉じる</button><button class="btn pri" value="ok" type="submit">${p?'保存':'追加'}</button></div>`;
+  dlg.showModal();
+}
+frm.addEventListener('submit',e=>{
+  const act=e.submitter?e.submitter.value:'ok';
+  const f=new FormData(frm);
+  if(act==='cancel')return;
+  let ch;
+  if(ctx.type==='st'){
+    ch={kt:ctx.n};
+    if(act==='del')delete S.kt[ctx.n];
+    else{if(!S.kt[ctx.n])justStamped=ctx.n;S.kt[ctx.n]={date:f.get('date')||'',shop:(f.get('shop')||'').trim(),memo:f.get('memo')||''}}
+  }else{
+    const i=S.places.findIndex(x=>x.id===ctx.id);
+    ch={pl:ctx.id};
+    if(act==='del'){if(i>=0)S.places.splice(i,1);hi=null}
+    else{
+      const name=(f.get('name')||'').trim();if(!name){e.preventDefault();return}
+      const area=(f.get('area')||'').trim();
+      const ex={kind:f.get('kind')||'spot'};
+      if(i>=0)Object.assign(S.places[i],{name,area,date:f.get('date')||'',memo:f.get('memo')||''},ex);
+      else{
+        let lat,lon;
+        if(ctx.pos)[lat,lon]=ctx.pos;
+        else{const g=ST[area]||ST['王子'];const j=(hash(name)%100)/100*Math.PI*2;lat=g[0]+Math.sin(j)*.0012;lon=g[1]+Math.cos(j)*.0015}
+        const id='p'+Date.now().toString(36);ch={pl:id};
+        const kn=known(name);if(kn&&!ctx.pos&&kn.lat){lat=kn.lat;lon=kn.lon}
+        S.places.push({id,name,area,lat,lon,date:f.get('date')||'',memo:f.get('memo')||'',...ex,t:Date.now()});hi=id;
+      }
+    }
+  }
+  persist(ch);render();
+});
+
+/* ---------- events ---------- */
+$('route').addEventListener('click',e=>{const b=e.target.closest('.st');if(b)openStation(b.dataset.st)});
+$('pop').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;
+  if(a.dataset.act==='edit')openPlace(hi);else select(null)});
+$('map').addEventListener('keydown',e=>{const g=e.target.closest('.pin');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(g.dataset.id);$('pop').querySelector('.btn')?.focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hi&&!dlg.open)select(null)});
+$('map').addEventListener('click',e=>{
+  if(!pick){const g=e.target.closest('.pin');select(g&&g.dataset.id!==hi?g.dataset.id:null);return}
+  const svg=$('map'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+  const q=pt.matrixTransform(svg.getScreenCTM().inverse());
+  const lat=P.b-q.y/P.k,lon=P.c+q.x/(P.k*P.cx);
+  setPick(false);openPlace(null,[lat,lon]);
+});
+function setPick(v){pick=v;$('mapbox').classList.toggle('pick',v);$('addMap').classList.toggle('on',v);$('addMap').textContent=v?'やめる':'地図で追加'}
+$('addMap').addEventListener('click',()=>setPick(!pick));
+$('addSt').addEventListener('click',()=>openPlace(null));
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('io').value);$('iomsg').textContent='コピーしました'}catch(e){$('io').select();$('iomsg').textContent='選択したのでコピーしてください'}});
+$('load').addEventListener('click',()=>{try{const d=JSON.parse($('io').value);if(!Array.isArray(d.places)||typeof d.kt!=='object')throw 0;S=d;d.places.forEach(p=>persist({pl:p.id}));Object.keys(d.kt).forEach(n=>persist({kt:n}));render();$('iomsg').textContent='読み込みました'}catch(e){$('iomsg').textContent='形式が正しくありません'}});
+
+/* ---------- 共有（Firebase） ---------- */
+const app=initializeApp({
+  apiKey:'AIzaSyC2EDlWgRpXy9jXikJlJkd9FpftFozF_h8',
+  authDomain:'futari-stamp-e9460.firebaseapp.com',
+  projectId:'futari-stamp-e9460',
+  storageBucket:'futari-stamp-e9460.firebasestorage.app',
+  messagingSenderId:'1022047136939',
+  appId:'1:1022047136939:web:4f69b72e343bf153a81bee'
+});
+const auth=getAuth(app),fs=getFirestore(app),gp=new GoogleAuthProvider();
+gp.setCustomParameters({prompt:'select_account'});
+let shared=false,gotP=false,gotK=false,unsubs=[],tmo;
+const stKey=n=>'st'+String(KT.findIndex(k=>k[0]===n)).padStart(2,'0');
+const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+const num=v=>typeof v==='number'&&isFinite(v)?v:null;
+const okDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
+function status(t,c){const el=$('sync');el.textContent=t;el.className='sync '+(c||'')}
+const fail=e=>status(e&&e.code==='permission-denied'?'保存できませんでした（このアカウントには権限がありません）':'保存できませんでした。電波を確認してもう一度試してください','err');
+const cleanP=p=>({name:p.name,kind:p.kind==='shop'?'shop':'spot',area:p.area||'',addr:p.addr||'',lat:p.lat,lon:p.lon,date:p.date||'',memo:p.memo||'',tabelog:p.tabelog||'',gmap:p.gmap||'',t:p.t||Date.now()});
+function persist(ch){
+  if(!ch||!shared)return;
+  if(ch.kt){const v=S.kt[ch.kt],ref=doc(fs,'kt',stKey(ch.kt));(v?setDoc(ref,{name:ch.kt,date:v.date||'',shop:v.shop||'',memo:v.memo||''}):deleteDoc(ref)).catch(fail)}
+  if(ch.pl){const p=S.places.find(x=>x.id===ch.pl),ref=doc(fs,'places',ch.pl);(p?setDoc(ref,cleanP(p)):deleteDoc(ref)).catch(fail)}
+}
+function ready(){
+  if(!gotP||!gotK)return;
+  clearTimeout(tmo);status('共有中：ふたりのスマホで同期しています','ok');
+  const btn=$('mig');
+  if(S.places.length||Object.keys(S.kt).length){btn.hidden=true;return}
+  btn.textContent=`これまでの記録（${IMPORT.places.length}か所・${Object.keys(IMPORT.kt).length}駅）を取り込む`;btn.hidden=false;
+  btn.onclick=()=>{btn.hidden=true;S=structuredClone(IMPORT);IMPORT.places.forEach(p=>persist({pl:p.id}));Object.keys(IMPORT.kt).forEach(n=>persist({kt:n}));render()};
+}
+const gate=(msg,btn)=>{$('gate').hidden=false;$('login').hidden=false;$('gmsg').innerHTML=msg;$('login').textContent=btn||'Googleでログイン'};
+$('gstamp').innerHTML=stamp('ふたり','',false).replace('京浜東北線','STAMP BOOK');
+const inApp=/Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
+function stop(){unsubs.forEach(u=>u());unsubs=[];shared=false;gotP=gotK=false}
+function denied(email){stop();clearTimeout(tmo);gate(`<b>${esc(email)}</b> は、このスタンプ帳に登録されていません。<br>登録したGoogleアカウントでログインし直してください。`,'別のアカウントでログイン')}
+function listen(user){
+  stop();status('読み込み中…');
+  tmo=setTimeout(()=>status('つながりません。電波を確認してください','err'),10000);
+  const err=e=>{if(e.code==='permission-denied')denied(user.email);else{clearTimeout(tmo);status('読み込みに失敗しました','err')}};
+  unsubs.push(onSnapshot(collection(fs,'places'),{includeMetadataChanges:true},snap=>{
+    shared=true;
+    S.places=snap.docs.map(d=>{const x=d.data()||{},lat=num(x.lat),lon=num(x.lon);if(lat==null||lon==null)return null;
+      return {id:d.id,name:str(x.name,80)||'（無題）',kind:x.kind==='shop'?'shop':'spot',area:str(x.area,80),addr:str(x.addr,120),lat,lon,date:okDate(x.date),memo:str(x.memo,2000),tabelog:safeUrl(str(x.tabelog,300)),gmap:safeUrl(str(x.gmap,600)),t:num(x.t)||0}}).filter(Boolean).sort((a,b)=>a.t-b.t);
+    if(!snap.metadata.fromCache){gotP=true;ready()}
+    render();
+  },err));
+  unsubs.push(onSnapshot(collection(fs,'kt'),{includeMetadataChanges:true},snap=>{
+    shared=true;
+    const kt={};
+    for(const d of snap.docs){const x=d.data()||{},n=str(x.name,20);if(KT.some(k=>k[0]===n))kt[n]={date:okDate(x.date),shop:str(x.shop,80),memo:str(x.memo,2000)}}
+    S.kt=kt;
+    if(!snap.metadata.fromCache){gotK=true;ready()}
+    render();
+  },err));
+}
+$('login').addEventListener('click',async()=>{
+  try{if(auth.currentUser)await signOut(auth);await signInWithPopup(auth,gp)}
+  catch(e){
+    if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code)){try{await signInWithRedirect(auth,gp)}catch(e2){gate('ログインできませんでした（'+esc(e2.code||'')+'）。SafariかChromeで開き直してください。')}}
+    else if(e.code!=='auth/popup-closed-by-user')gate('ログインできませんでした（'+esc(e.code||'')+'）。','もう一度ログイン');
+  }
+});
+getRedirectResult(auth).catch(e=>gate('ログインできませんでした（'+esc(e.code||'')+'）。','もう一度ログイン'));
+$('who').addEventListener('click',e=>{if(e.target.closest('button'))signOut(auth)});
+onAuthStateChanged(auth,user=>{
+  if(!user){stop();S={places:[],kt:{}};render();$('who').textContent='';
+    gate(inApp?'<span class="warn">LINEなどのアプリ内ブラウザではGoogleログインができません。右上のメニューから「ブラウザで開く」を選んでください。</span>':'二人のGoogleアカウントでログインすると、記録が同期されます。');return}
+  $('gate').hidden=true;
+  $('who').innerHTML=`ログイン中：${esc(user.email)} <button type="button">ログアウト</button>`;
+  listen(user);
+});
+
+render();
+let lastW=$('mapbox').clientWidth;
+const ro=new ResizeObserver(()=>{const w=$('mapbox').clientWidth;if(w!==lastW){lastW=w;drawMap();drawPop()}});
+ro.observe($('mapbox'));
+}
+</script>
+</body>
+</html>

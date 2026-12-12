@@ -279,7 +279,7 @@ function stamp(name,date,anim){
 /* ---------- map ---------- */
 let P,hi=null,pick=false,CL=[];
 function bounds(){
-  let a=35.672,b=35.792,c=139.685,d=139.797;
+  let a=35.672,b=35.792,c=139.676,d=139.797;
   for(const p of S.places){a=Math.min(a,p.lat-.008);b=Math.max(b,p.lat+.008);c=Math.min(c,p.lon-.01);d=Math.max(d,p.lon+.01)}
   const k=8000,cx=Math.cos(35.75*Math.PI/180);
   const cw=$('mapbox').clientWidth||700,th=Math.min(innerHeight*.8,cw*(cw<600?1.7:1.3),860),want=cw/th;
@@ -296,13 +296,13 @@ function drawMap(){
   const s=P.sc,svg=$('map');
   svg.setAttribute('viewBox',`0 0 ${P.W.toFixed(0)} ${P.H.toFixed(0)}`);
   const vis=(la,lo)=>la>P.a&&la<P.b&&lo>P.c&&lo<P.d;
-  const lab=[];
+  const lab=[],obs=[];
   const seen=new Set();
   for(const [n,la,lo] of [...KTL,...YMW,...SK]){
     if(seen.has(n)||!vis(la,lo))continue;seen.add(n);
-    if(S.places.some(p=>dist(p.lat,p.lon,la,lo)<0.25))continue;
     const kt=KT.some(k=>k[0]===n),west=lo<139.735&&!kt||n==='高田馬場'||n==='池袋';
-    const x=P.x(lo),y=P.y(la);
+    const x=P.x(lo),y=P.y(la),tw=[...n].length*14*s+4*s;
+    obs.push({x0:x-7*s,x1:x+7*s,y0:y-7*s,y1:y+7*s},west?{x0:x-10*s-tw,x1:x-8*s,y0:y-10*s,y1:y+9*s}:{x0:x+8*s,x1:x+10*s+tw,y0:y-10*s,y1:y+9*s});
     lab.push(`<circle cx="${x}" cy="${y}" r="${5*s}" fill="var(--bg)" stroke="var(--ink)" stroke-width="${2*s}"/><text x="${x+(west?-10:10)*s}" y="${y+5*s}" font-size="${14*s}" text-anchor="${west?'end':'start'}" fill="var(--mute)" paint-order="stroke" stroke="var(--card)" stroke-width="${4*s}">${n}</text>`);
   }
   const R=24*s;CL=[];
@@ -312,7 +312,9 @@ function drawMap(){
     const items=groups[k].sort((a,b)=>a.t-b.t);
     const x0=items.reduce((a,q)=>a+P.x(q.lon),0)/items.length,y0=items.reduce((a,q)=>a+P.y(q.lat),0)/items.length;
     let x=x0,y=y0,n=0;
-    while(CL.some(c=>Math.hypot(c.x-x,c.y-y)<R*2.1)&&n<60){n++;const a=n*2.4,d=R*2.2*Math.sqrt(n);x=x0+Math.cos(a)*d;y=y0+Math.sin(a)*d}
+    const hit=(x,y)=>CL.some(c=>Math.hypot(c.x-x,c.y-y)<R*2.1)||obs.some(o=>Math.hypot(x-Math.max(o.x0,Math.min(x,o.x1)),y-Math.max(o.y0,Math.min(y,o.y1)))<R+2*s)||x<R||y<R||x>P.W-R||y>P.H-R;
+    while(hit(x,y)&&n<400){n++;const a=n*0.9,d=R*0.35*Math.sqrt(n*3);x=x0+Math.cos(a)*d;y=y0+Math.sin(a)*d}
+    if(n>=400){x=x0;y=y0}
     CL.push({x,y,x0,y0,date:items.at(0).date,items});
   }
   const pins=CL.map(c=>{
@@ -376,7 +378,7 @@ function drawRoute(){
 
 function drawStats(){
   const c=Object.keys(S.kt).length;
-  $('stats').innerHTML=`<div><b>${new Set(S.places.map(p=>p.date||p.id)).size}</b><span>回 おでかけ</span></div><div><b>${S.places.length}</b><span>か所</span></div><div><b>${c}</b><span>/ ${KT.length} 駅 スタンプ</span></div>`;
+  $('stats').innerHTML=`<div><b>${new Set(S.places.map(p=>p.date||p.id)).size}</b><span>回 おでかけ</span></div><div><b>${c}</b><span>/ ${KT.length} 駅 スタンプ</span></div>`;
 }
 function render(){drawMap();drawPop();drawRoute();drawStats();$('io').value=JSON.stringify(S)}
 
